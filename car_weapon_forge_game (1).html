@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAR Weapon Forge</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(107,76,255,.26), transparent 35%),
+        linear-gradient(160deg, #111528, #201a3c 60%, #101629);
+      color: #f7f7ff;
+      overflow-x: hidden;
+    }
+    button { font-family: inherit; }
+    .app {
+      width: min(980px, 94%);
+      margin: 0 auto;
+      padding: 24px 0 44px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      font-weight: 900;
+      letter-spacing: .06em;
+      font-size: 15px;
+      color: #c9c3ff;
+    }
+    .progress {
+      flex: 1;
+      max-width: 470px;
+      display: flex;
+      gap: 7px;
+    }
+    .dot {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+    }
+    .dot.active { background: linear-gradient(90deg, #8e76ff, #51d5ff); }
+    .screen {
+      display: none;
+      min-height: 680px;
+      padding: 30px;
+      border-radius: 28px;
+      background: rgba(18, 21, 43, .88);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 24px 80px rgba(0,0,0,.38);
+      backdrop-filter: blur(10px);
+    }
+    .screen.active { display: block; animation: enter .35s ease; }
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .eyebrow {
+      color: #7be1ff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      margin-bottom: 9px;
+    }
+    h1, h2 { margin: 0 0 12px; }
+    h1 { font-size: clamp(38px, 7vw, 72px); line-height: 1.03; }
+    h2 { font-size: clamp(27px, 4.5vw, 45px); }
+    p { line-height: 1.7; color: #d3d6eb; }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 26px;
+      align-items: center;
+      min-height: 570px;
+    }
+    .hero-art, .forge-art, .monster-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      border-radius: 28px;
+      background: radial-gradient(circle, rgba(116,84,255,.3), rgba(0,0,0,.05) 65%);
+      position: relative;
+    }
+    .weapon-big {
+      font-size: 150px;
+      filter: drop-shadow(0 15px 30px rgba(70,208,255,.32));
+      transform: rotate(-15deg);
+    }
+    .monster-big {
+      font-size: 150px;
+      filter: drop-shadow(0 18px 30px rgba(255,70,130,.28));
+    }
+    .primary, .secondary {
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .primary {
+      background: linear-gradient(135deg, #8369ff, #37c9ff);
+      color: white;
+      box-shadow: 0 12px 30px rgba(75,119,255,.32);
+    }
+    .secondary { background: rgba(255,255,255,.10); color: white; }
+    .primary:hover, .secondary:hover, .option:hover { transform: translateY(-2px); }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 24px 0;
+    }
+    .option {
+      position: relative;
+      border: 2px solid transparent;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: left;
+      background: rgba(255,255,255,.065);
+      color: white;
+      cursor: pointer;
+      min-height: 180px;
+      transition: .2s ease;
+    }
+    .option.selected {
+      border-color: #79dcff;
+      background: rgba(78,180,255,.15);
+      box-shadow: 0 0 0 4px rgba(90,205,255,.08);
+    }
+    .option .icon { font-size: 46px; margin-bottom: 10px; }
+    .option strong { display: block; font-size: 18px; margin-bottom: 7px; }
+    .option small { color: #bcc1dc; line-height: 1.5; }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .build-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 18px 0 26px;
+    }
+    .slot {
+      min-height: 92px;
+      border: 2px dashed rgba(255,255,255,.2);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      color: #aeb4cd;
+      background: rgba(255,255,255,.035);
+    }
+    .slot.filled {
+      border-style: solid;
+      border-color: #63d8ff;
+      color: white;
+      background: rgba(64,178,255,.12);
+    }
+    .forge-layout, .battle-layout {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .weapon-card, .monster-card, .result-card {
+      padding: 22px;
+      border-radius: 22px;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.09);
+    }
+    .stat {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .bar {
+      height: 12px;
+      background: rgba(255,255,255,.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      background: linear-gradient(90deg, #8d72ff, #4ae0ff);
+      border-radius: inherit;
+    }
+    .health {
+      margin: 18px 0;
+    }
+    .health-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-weight: 800;
+    }
+    .health .bar { height: 18px; }
+    .health .fill {
+      background: linear-gradient(90deg, #ff537c, #ffac4d);
+      transition: width .7s ease;
+    }
+    .battle-log {
+      min-height: 145px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.2);
+      padding: 16px;
+      line-height: 1.7;
+      color: #e0e3f4;
+      margin-top: 14px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(123,225,255,.12);
+      color: #81e6ff;
+      font-size: 12px;
+      font-weight: 900;
+      margin-right: 5px;
+      margin-bottom: 5px;
+    }
+    .science {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 17px;
+      background: rgba(255,210,91,.09);
+      color: #f4e5ad;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      .screen { padding: 22px; min-height: 0; }
+      .hero, .forge-layout, .battle-layout { grid-template-columns: 1fr; }
+      .choice-grid { grid-template-columns: 1fr; }
+      .build-bar { grid-template-columns: 1fr 1fr; }
+      .hero-art, .forge-art, .monster-art { min-height: 250px; }
+      .weapon-big, .monster-big { font-size: 105px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">CAR WEAPON FORGE</div>
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <section class="screen active" data-screen="0">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">BIOBRICK × PROTEIN ENGINEERING</div>
+        <h1>몬스터를 쓰러뜨릴<br>CAR 무기를 제작하라</h1>
+        <p>
+          각 장에서 단백질 도메인을 하나씩 선택하세요.
+          선택한 부품은 마지막에 하나의 CAR 단백질 무기로 조립됩니다.
+        </p>
+        <button class="primary" onclick="nextScreen()">제작 시작</button>
+      </div>
+      <div class="hero-art"><div class="weapon-big">⚔️</div></div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="1">
+    <div class="eyebrow">CHAPTER 1 · TARGET RECOGNITION</div>
+    <h2>칼날을 선택하세요</h2>
+    <p>칼날은 암세포의 표면항원을 인식하는 <b>scFv</b>에 해당합니다.</p>
+    <div class="choice-grid" id="bladeChoices"></div>
+    <div class="nav">
+      <button class="secondary" onclick="prevScreen()">이전</button>
+      <button class="primary" onclick="goNextIfSelected('blade')">다음 장</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="2">
+    <div class="eyebrow">CHAPTER 2 · SPATIAL ACCESS</div>
+    <h2>손잡이를 선택하세요</h2>
+    <p>손잡이는 항원과의 거리와 접근성을 조절하는 <b>힌지</b>에 해당합니다.</p>
+    <div class="choice-grid" id="hingeChoices"></div>
+    <div class="nav">
+      <button class="secondary" onclick="prevScreen()">이전</button>
+      <button class="primary" onclick="goNextIfSelected('hinge')">다음 장</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="3">
+    <div class="eyebrow">CHAPTER 3 · SIGNAL CORE</div>
+    <h2>동력 코어를 선택하세요</h2>
+    <p>동력 코어는 T세포의 활성 속도와 지속성에 영향을 주는 <b>공동자극 도메인</b>입니다.</p>
+    <div class="choice-grid" id="coreChoices"></div>
+    <div class="nav">
+      <button class="secondary" onclick="prevScreen()">이전</button>
+      <button class="primary" onclick="goNextIfSelected('core')">다음 장</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="4">
+    <div class="eyebrow">CHAPTER 4 · ATTACK MODULE</div>
+    <h2>공격 모듈 장착</h2>
+    <p>CD3ζ는 항원 결합 신호를 세포 안으로 전달해 T세포의 공격을 시작시킵니다.</p>
+    <div class="choice-grid">
+      <button class="option selected">
+        <div class="icon">💠</div>
+        <strong>CD3ζ Signal Crystal</strong>
+        <small>항원 결합 후 T세포 내부로 활성화 신호를 전달합니다.</small>
+      </button>
+    </div>
+    <div class="nav">
+      <button class="secondary" onclick="prevScreen()">이전</button>
+      <button class="primary" onclick="forgeWeapon()">무기 제작</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="5">
+    <div class="eyebrow">FORGE COMPLETE</div>
+    <h2>CAR 무기가 완성되었습니다</h2>
+    <div class="forge-layout">
+      <div class="forge-art"><div class="weapon-big" id="weaponEmoji">⚔️</div></div>
+      <div class="weapon-card">
+        <h2 id="weaponName">CAR-X</h2>
+        <div class="build-bar">
+          <div class="slot filled" id="slotBlade"></div>
+          <div class="slot filled" id="slotHinge"></div>
+          <div class="slot filled" id="slotCore"></div>
+          <div class="slot filled">CD3ζ</div>
+        </div>
+        <div class="stat"><span>인식력</span><div class="bar"><div class="fill" id="statRecognition"></div></div></div>
+        <div class="stat"><span>접근성</span><div class="bar"><div class="fill" id="statReach"></div></div></div>
+        <div class="stat"><span>공격 속도</span><div class="bar"><div class="fill" id="statBurst"></div></div></div>
+        <div class="stat"><span>지속성</span><div class="bar"><div class="fill" id="statEndurance"></div></div></div>
+        <button class="primary" style="margin-top:18px;" onclick="nextScreen()">몬스터 선택</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="6">
+    <div class="eyebrow">BOSS SELECT</div>
+    <h2>전투할 몬스터를 선택하세요</h2>
+    <p>각 몬스터는 실제 암세포의 표적 항원과 환경적 특징을 단순화해 표현합니다.</p>
+    <div class="choice-grid" id="monsterChoices"></div>
+    <div class="nav">
+      <button class="secondary" onclick="prevScreen()">이전</button>
+      <button class="primary" onclick="goBattle()">전투 시작</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="7">
+    <div class="eyebrow">BATTLE</div>
+    <h2 id="battleTitle">전투</h2>
+    <div class="battle-layout">
+      <div class="weapon-card">
+        <div class="forge-art" style="min-height:230px;"><div class="weapon-big" id="battleWeaponEmoji">⚔️</div></div>
+        <h3 id="battleWeaponName"></h3>
+        <div id="battleTags"></div>
+      </div>
+      <div class="monster-card">
+        <div class="monster-art" style="min-height:230px;"><div class="monster-big" id="battleMonsterEmoji">👾</div></div>
+        <h3 id="battleMonsterName"></h3>
+        <div class="health">
+          <div class="health-label"><span>MONSTER HP</span><span id="hpText">100 / 100</span></div>
+          <div class="bar"><div class="fill" id="hpFill" style="width:100%"></div></div>
+        </div>
+        <button class="primary" id="attackBtn" onclick="attackMonster()">공격!</button>
+        <div class="battle-log" id="battleLog">무기가 준비되었습니다. 공격 버튼을 누르세요.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="8">
+    <div class="eyebrow">RESULT</div>
+    <h2 id="resultTitle"></h2>
+    <div class="result-card">
+      <div class="monster-art" style="min-height:230px;"><div class="monster-big" id="resultEmoji">✨</div></div>
+      <p id="resultText"></p>
+      <div class="science" id="scienceText"></div>
+      <div class="nav">
+        <button class="secondary" onclick="restart()">처음부터</button>
+        <button class="primary" onclick="retryMonster()">다른 몬스터 도전</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const screens = [...document.querySelectorAll('.screen')];
+const progress = document.getElementById('progress');
+let current = 0;
+let build = { blade: null, hinge: null, core: null };
+let selectedMonster = null;
+let hp = 100;
+let attacks = 0;
+
+const blades = [
+  { id:'CD19', name:'CD19 Blade', icon:'🗡️', desc:'CD19 항원을 인식합니다. B세포 계열 혈액암에 적합합니다.', rec:95 },
+  { id:'BCMA', name:'BCMA Blade', icon:'🔱', desc:'BCMA 항원을 인식합니다. 다발성 골수종 표적에 적합합니다.', rec:92 },
+  { id:'EGFR', name:'EGFR Blade', icon:'⚔️', desc:'EGFR 항원을 인식합니다. 일부 고형암 표적 모델에 사용됩니다.', rec:88 }
+];
+
+const hinges = [
+  { id:'short', name:'Short Hinge', icon:'🪄', desc:'짧고 단단합니다. 가까운 표적에 유리합니다.', reach:45 },
+  { id:'medium', name:'Balanced Hinge', icon:'🧩', desc:'접근성과 안정성의 균형을 노립니다.', reach:72 },
+  { id:'long', name:'Long Reach Hinge', icon:'🦯', desc:'멀리 돌출되거나 접근이 어려운 표적에 유리합니다.', reach:95 }
+];
+
+const cores = [
+  { id:'CD28', name:'Burst Core · CD28', icon:'🔥', desc:'빠르고 강한 초기 활성에 초점을 둡니다.', burst:95, endurance:55 },
+  { id:'41BB', name:'Endurance Core · 4-1BB', icon:'⚡', desc:'상대적으로 오래 지속되는 활성에 초점을 둡니다.', burst:70, endurance:95 },
+  { id:'dual', name:'Dual Core', icon:'🌌', desc:'두 신호 특성을 함께 노리는 교육용 확장 조합입니다.', burst:85, endurance:82 }
+];
+
+const monsters = [
+  {
+    id:'leukemia', name:'백혈병 슬라임', emoji:'🧫', target:'CD19',
+    preferredHinge:'medium', preferredCore:'41BB',
+    barrier:0, hp:100,
+    science:'CD19를 표적으로 하는 CAR-T는 B세포 계열 혈액암에서 대표적으로 활용됩니다.'
+  },
+  {
+    id:'myeloma', name:'골수종 골렘', emoji:'🪨', target:'BCMA',
+    preferredHinge:'medium', preferredCore:'41BB',
+    barrier:10, hp:110,
+    science:'BCMA는 다발성 골수종에서 중요한 표적 중 하나입니다.'
+  },
+  {
+    id:'lung', name:'폐암 드래곤', emoji:'🐉', target:'EGFR',
+    preferredHinge:'long', preferredCore:'CD28',
+    barrier:32, hp:135,
+    science:'고형암에서는 항원 인식뿐 아니라 종양 침투, 항원 불균일성, 면역억제성 미세환경이 추가 장벽이 됩니다.'
+  }
+];
+
+function renderProgress() {
+  progress.innerHTML = '';
+  for (let i=0;i<9;i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i <= current ? ' active' : '');
+    progress.appendChild(d);
+  }
+}
+function showScreen(index) {
+  current = index;
+  screens.forEach((s,i)=>s.classList.toggle('active', i===index));
+  renderProgress();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function nextScreen(){ showScreen(Math.min(current+1, screens.length-1)); }
+function prevScreen(){ showScreen(Math.max(current-1, 0)); }
+
+function renderOptions(containerId, data, key) {
+  const box = document.getElementById(containerId);
+  box.innerHTML = '';
+  data.forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.innerHTML = `<div class="icon">${item.icon}</div><strong>${item.name}</strong><small>${item.desc}</small>`;
+    b.onclick = () => {
+      build[key] = item;
+      [...box.children].forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    box.appendChild(b);
+  });
+}
+function goNextIfSelected(key){
+  if(!build[key]) { alert('부품을 하나 선택하세요.'); return; }
+  nextScreen();
+}
+function forgeWeapon(){
+  const blade = build.blade, hinge = build.hinge, core = build.core;
+  const name = `${blade.id}-${hinge.id.toUpperCase()} ${core.id} CAR`;
+  document.getElementById('weaponName').textContent = name;
+  document.getElementById('battleWeaponName').textContent = name;
+  document.getElementById('weaponEmoji').textContent = blade.icon;
+  document.getElementById('battleWeaponEmoji').textContent = blade.icon;
+  document.getElementById('slotBlade').textContent = blade.name;
+  document.getElementById('slotHinge').textContent = hinge.name;
+  document.getElementById('slotCore').textContent = core.name;
+  document.getElementById('statRecognition').style.width = blade.rec + '%';
+  document.getElementById('statReach').style.width = hinge.reach + '%';
+  document.getElementById('statBurst').style.width = core.burst + '%';
+  document.getElementById('statEndurance').style.width = core.endurance + '%';
+  showScreen(5);
+}
+function renderMonsters(){
+  const box = document.getElementById('monsterChoices');
+  box.innerHTML = '';
+  monsters.forEach(m=>{
+    const b=document.createElement('button');
+    b.className='option';
+    b.innerHTML=`<div class="icon">${m.emoji}</div><strong>${m.name}</strong>
+      <small>표적: ${m.target}<br>방어 장벽: ${m.barrier}</small>`;
+    b.onclick=()=>{
+      selectedMonster=m;
+      [...box.children].forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    box.appendChild(b);
+  });
+}
+function goBattle(){
+  if(!selectedMonster){ alert('몬스터를 선택하세요.'); return; }
+  hp = selectedMonster.hp;
+  attacks = 0;
+  document.getElementById('battleTitle').textContent = `${selectedMonster.name} 전투`;
+  document.getElementById('battleMonsterName').textContent = selectedMonster.name;
+  document.getElementById('battleMonsterEmoji').textContent = selectedMonster.emoji;
+  document.getElementById('battleTags').innerHTML =
+    `<span class="tag">${build.blade.name}</span>
+     <span class="tag">${build.hinge.name}</span>
+     <span class="tag">${build.core.name}</span>`;
+  updateHp();
+  document.getElementById('battleLog').textContent='무기가 준비되었습니다. 공격 버튼을 누르세요.';
+  document.getElementById('attackBtn').disabled=false;
+  showScreen(7);
+}
+function calcDamage(){
+  if(build.blade.id !== selectedMonster.target) return 0;
+
+  let damage = 32;
+  if(build.hinge.id === selectedMonster.preferredHinge) damage += 12;
+  else if((build.hinge.id === 'long' && selectedMonster.preferredHinge === 'medium') ||
+          (build.hinge.id === 'medium' && selectedMonster.preferredHinge === 'long')) damage += 5;
+  else damage -= 5;
+
+  if(build.core.id === selectedMonster.preferredCore) damage += 12;
+  else if(build.core.id === 'dual') damage += 8;
+  else damage += 2;
+
+  damage -= selectedMonster.barrier;
+  return Math.max(6, damage);
+}
+function attackMonster(){
+  attacks++;
+  const damage = calcDamage();
+  const log = document.getElementById('battleLog');
+
+  if(damage === 0){
+    log.innerHTML = `<b>MISS!</b><br>${build.blade.id} 칼날은 ${selectedMonster.target} 항원을 인식하지 못했습니다.`;
+    document.getElementById('attackBtn').disabled=true;
+    setTimeout(()=>finish(false, 'target'), 900);
+    return;
+  }
+
+  hp = Math.max(0, hp-damage);
+  updateHp();
+
+  let message = `<b>${damage} 피해!</b><br>`;
+  if(build.hinge.id === selectedMonster.preferredHinge) message += '힌지 길이가 표적 접근에 적절했습니다. ';
+  else message += '힌지 길이가 최적 조건과 달라 일부 효율이 감소했습니다. ';
+  if(selectedMonster.barrier > 0) message += '고형암 장벽이 일부 공격을 막았습니다.';
+  log.innerHTML = message;
+
+  if(hp <= 0){
+    document.getElementById('attackBtn').disabled=true;
+    setTimeout(()=>finish(true, 'win'), 900);
+  } else if(attacks >= 4){
+    document.getElementById('attackBtn').disabled=true;
+    setTimeout(()=>finish(false, 'barrier'), 900);
+  }
+}
+function updateHp(){
+  const ratio = Math.max(0, hp / selectedMonster.hp * 100);
+  document.getElementById('hpFill').style.width = ratio + '%';
+  document.getElementById('hpText').textContent = `${hp} / ${selectedMonster.hp}`;
+}
+function finish(win, reason){
+  const title=document.getElementById('resultTitle');
+  const text=document.getElementById('resultText');
+  const emoji=document.getElementById('resultEmoji');
+  const science=document.getElementById('scienceText');
+
+  if(win){
+    title.textContent='전투 승리!';
+    emoji.textContent='🏆';
+    text.innerHTML=`${selectedMonster.name}을 쓰러뜨렸습니다. 표적 인식부와 나머지 도메인의 조합이 이 몬스터의 조건에 적합했습니다.`;
+  } else if(reason==='target'){
+    title.textContent='표적 인식 실패';
+    emoji.textContent='💥';
+    text.innerHTML=`무기의 scFv는 <b>${build.blade.id}</b>를 인식하지만, 이 몬스터의 표적은 <b>${selectedMonster.target}</b>입니다.`;
+  } else {
+    title.textContent='장벽을 돌파하지 못했습니다';
+    emoji.textContent='🛡️';
+    text.innerHTML=`표적은 인식했지만 접근성, 신호 지속성, 고형암 장벽 때문에 제한된 공격 횟수 안에 제거하지 못했습니다.`;
+  }
+  science.textContent = selectedMonster.science +
+    ' 이 게임은 실제 치료 결과를 예측하는 도구가 아니라 CAR의 모듈형 구조를 설명하기 위한 교육용 모델입니다.';
+  showScreen(8);
+}
+function restart(){
+  build={blade:null, hinge:null, core:null};
+  selectedMonster=null;
+  renderOptions('bladeChoices', blades, 'blade');
+  renderOptions('hingeChoices', hinges, 'hinge');
+  renderOptions('coreChoices', cores, 'core');
+  renderMonsters();
+  showScreen(0);
+}
+function retryMonster(){
+  selectedMonster=null;
+  renderMonsters();
+  showScreen(6);
+}
+
+renderOptions('bladeChoices', blades, 'blade');
+renderOptions('hingeChoices', hinges, 'hinge');
+renderOptions('coreChoices', cores, 'core');
+renderMonsters();
+renderProgress();
+</script>
+</body>
+</html>
